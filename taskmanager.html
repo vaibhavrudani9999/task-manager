@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            background: #45556e;
+        }
+        h1 { text-align: center; }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        input, textarea, select, button {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+        }
+
+        .task {
+            background: #5a6f8ea5;
+           border: 2px solid black;
+            padding: 15px;
+            margin: 10px 0;
+           
+            color: aliceblue;
+        }
+
+       
+
+        .actions button {
+            width: auto;
+            margin-right: 10px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1 style="color: #fff;">Task Manager</h1>
+
+    <div class="container">
+        <h2>Add / Edit Task</h2>
+
+       
+        <input type="hidden" id="taskId">
+
+        <input type="text" id="title" placeholder="Task Title">
+        <textarea id="description" placeholder="Task Description"></textarea>
+        
+        <input type="date" id="dueDate">
+
+        <select id="priority">
+            <option value="">Select Priority</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+        </select>
+
+        <button onclick="addTask()">Save Task</button>
+
+        
+        <div class="filters">
+            <select id="filterPriority" onchange="displayTasks()">
+                <option value="all">Filter by Priority</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+            </select>
+  <input type="text" id="searchBox" placeholder="Search task..." onkeyup="displayTasks()">
+          
+        </div>
+
+        <h2>Task List</h2>
+        <div id="taskList"></div>
+    </div>
+
+    <script>
+        let tasks = [];
+
+
+window.onload = function () {
+    loadTasks();
+    displayTasks();
+};
+
+
+function saveTasks() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+
+function loadTasks() {
+    const storedTasks = localStorage.getItem("tasks");
+    tasks = storedTasks ? JSON.parse(storedTasks) : [];
+}
+
+
+function addTask() {
+    const id = document.getElementById("taskId").value;
+    const title = document.getElementById("title").value.trim();
+    const description = document.getElementById("description").value.trim();
+    const dueDate = document.getElementById("dueDate").value;
+    const priority = document.getElementById("priority").value;
+
+    if (!title || !dueDate) {
+        alert("Title and Due Date are required!");
+        return;
+    }
+
+
+    if (id) {
+        const index = tasks.findIndex(t => t.id === id);
+        tasks[index] = { id, title, description, dueDate, priority };
+    } 
+    else {
+        const newTask = {
+            id: Date.now().toString(),
+            title,
+            description,
+            dueDate,
+            priority
+        };
+        tasks.push(newTask);
+    }
+
+    saveTasks();
+    clearForm();
+    displayTasks();
+}
+
+
+function clearForm() {
+    document.getElementById("taskId").value = "";
+    document.getElementById("title").value = "";
+    document.getElementById("description").value = "";
+    document.getElementById("dueDate").value = "";
+    document.getElementById("priority").value = "";
+}
+
+
+function displayTasks() {
+    const list = document.getElementById("taskList");
+    list.innerHTML = "";
+
+    const filterPriority = document.getElementById("filterPriority").value;
+    const searchText = document.getElementById("searchBox").value.toLowerCase();
+
+    let filteredTasks = tasks.filter(task => {
+        const matchesPriority = filterPriority === "all" || task.priority === filterPriority;
+        const matchesSearch = task.title.toLowerCase().includes(searchText);
+        return matchesPriority && matchesSearch;
+    });
+
+    filteredTasks.forEach(task => {
+        const div = document.createElement("div");
+        div.className = `task ${task.priority}`;
+
+        div.innerHTML = `
+            <h3>${task.title}</h3>
+            <p>${task.description}</p>
+            <p><strong>Due:</strong> ${task.dueDate}</p>
+            <p><strong>Priority:</strong> ${task.priority}</p>
+            <div class="actions">
+                <button onclick="editTask('${task.id}')">Edit</button>
+                <button onclick="deleteTask('${task.id}')">Delete</button>
+            </div>
+        `;
+
+        list.appendChild(div);
+    });
+}
+
+
+function editTask(id) {
+    const task = tasks.find(t => t.id === id);
+
+    document.getElementById("taskId").value = task.id;
+    document.getElementById("title").value = task.title;
+    document.getElementById("description").value = task.description;
+    document.getElementById("dueDate").value = task.dueDate;
+    document.getElementById("priority").value = task.priority;
+}
+
+
+function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    saveTasks();
+    displayTasks();
+}
+
+    </script>
+</body>
+</html>
